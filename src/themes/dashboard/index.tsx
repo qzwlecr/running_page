@@ -17,7 +17,7 @@ import {
 } from '@/hooks/useActivities';
 import { useTheme } from '@/hooks/useTheme';
 import { useLocale } from '@/hooks/useLocale';
-import { Header } from '@/components/Header';
+import { Header, type Page } from '@/components/Header';
 import { StatsCards } from '@/components/StatsCards';
 import { ContributionHeatmap } from '@/components/ContributionHeatmap';
 import { ActivityLog } from '@/components/ActivityLog';
@@ -38,7 +38,6 @@ const SummaryPage = lazy(() =>
   }))
 );
 
-type Page = 'home' | 'tracks' | 'summary';
 const pageFromPath = (): Page =>
   window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
@@ -131,7 +130,6 @@ function Dashboard() {
       <Header
         dark={dark}
         toggleTheme={toggle}
-        activities={activities}
         page={page}
         onNavigate={navigate}
       />

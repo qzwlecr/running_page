@@ -1,12 +1,10 @@
-import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
 
-type Page = 'home' | 'tracks' | 'summary';
+export type Page = 'home' | 'tracks' | 'summary';
 
 interface HeaderProps {
   dark: boolean;
   toggleTheme: () => void;
-  activities: Activity[];
   page: Page;
   onNavigate: (p: Page) => void;
 }
@@ -111,7 +109,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             {locale === 'zh' ? 'EN' : '中'}
           </button>
           <a
-            href="https://github.com/yihong0618/running_page"
+            href="https://github.com/qzwlecr/running_page"
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
