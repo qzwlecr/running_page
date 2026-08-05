@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Activity, SportFilter } from '../types';
 import { formatDuration, formatPace } from '../hooks/useActivities';
 import { useLocale } from '../hooks/useLocale';
@@ -11,6 +11,7 @@ interface ActivityLogProps {
   selectedActivity?: Activity | null;
   onSelectActivity?: (a: Activity | null) => void;
   filter?: SportFilter;
+  scrollRequest?: number;
 }
 
 const PAGE_SIZE = 16;
@@ -31,6 +32,7 @@ export function ActivityLog({
   setYear,
   selectedActivity,
   onSelectActivity,
+  scrollRequest = 0,
 }: ActivityLogProps) {
   const { t, locale } = useLocale();
   const [page, setPage] = useState(0);
@@ -73,6 +75,16 @@ export function ActivityLog({
       );
     }
   }
+
+  useEffect(() => {
+    if (!scrollRequest || !selectedActivity) return;
+    const frame = requestAnimationFrame(() => {
+      document
+        .getElementById(`activity-${selectedActivity.run_id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activities, distFilter, page, scrollRequest, selectedActivity]);
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
   const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -200,6 +212,7 @@ export function ActivityLog({
                     );
                   }
                 }}
+                id={`activity-${a.run_id}`}
                 onClick={() =>
                   onSelectActivity?.(
                     selectedActivity?.run_id === a.run_id ? null : a

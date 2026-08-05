@@ -60,6 +60,7 @@ function Dashboard() {
     null
   );
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
+  const [activityLogScrollRequest, setActivityLogScrollRequest] = useState(0);
   const [page, setPage] = useState<Page>(pageFromPath);
 
   useEffect(() => {
@@ -121,6 +122,14 @@ function Dashboard() {
     },
     [year]
   );
+
+  const selectPersonalBest = useCallback((activity: Activity | null) => {
+    if (!activity) return;
+    setYear(null);
+    setSelectedProvince(null);
+    setSelectedActivity(activity);
+    setActivityLogScrollRequest((request) => request + 1);
+  }, []);
 
   return (
     <div
@@ -194,6 +203,7 @@ function Dashboard() {
                   selectedActivity={selectedActivity}
                   onSelectActivity={selectActivity}
                   filter={filter}
+                  scrollRequest={activityLogScrollRequest}
                 />
               </div>
 
@@ -217,7 +227,7 @@ function Dashboard() {
                 </div>
                 <PersonalBest
                   activities={activities}
-                  onSelectActivity={selectActivity}
+                  onSelectActivity={selectPersonalBest}
                 />
                 <CalendarWidget
                   key={year ?? 'all'}
