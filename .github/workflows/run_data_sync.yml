@@ -7,6 +7,10 @@ on:
         description: Verify Google Drive import without publishing
         type: boolean
         default: false
+      prune_garmin_cache:
+        description: Remove cached activities absent from complete Garmin history
+        type: boolean
+        default: false
   schedule:
     - cron: '0 0 * * *'
   push:
@@ -135,6 +139,21 @@ jobs:
         if: env.SAVE_DATA_IN_GITHUB_CACHE == 'true' && inputs.hae_drive_preview
         uses: actions/cache/restore@v4
         with: *sync-data-cache
+
+      - name: Prune stale Garmin cache records
+        if: inputs.prune_garmin_cache && env.RUN_TYPE == 'garmin'
+        env:
+          GARMIN_SECRET_STRING: ${{ secrets.GARMIN_SECRET_STRING }}
+        run: python run_page/prune_garmin_cache.py
+
+      - name: Save Garmin cleanup backup and report
+        if: always() && inputs.prune_garmin_cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: garmin-prune-backup
+          path: ${{ runner.temp }}/garmin-prune-backup
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Run sync Nike script
         if: env.RUN_TYPE == 'nike'
