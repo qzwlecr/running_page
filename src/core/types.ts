@@ -2,7 +2,7 @@ export interface Activity {
   run_id: number;
   name: string;
   distance: number; // meters
-  moving_time: string; // "H:MM:SS"
+  moving_time: string; // Python timedelta: "H:MM:SS[.ffffff]" or "N days, H:MM:SS[.ffffff]"
   type: 'Run' | string;
   subtype?: string;
   start_date: string;
