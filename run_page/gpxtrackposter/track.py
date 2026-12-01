@@ -10,7 +10,6 @@ import math
 import os
 from bisect import bisect_left, bisect_right
 from collections import namedtuple
-from datetime import timezone
 
 import gpxpy as mod_gpxpy
 import lxml
