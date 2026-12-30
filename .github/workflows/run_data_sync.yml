@@ -11,34 +11,6 @@ on:
         description: Remove cached activities absent from complete Garmin history
         type: boolean
         default: false
-  schedule:
-    - cron: '0 0 * * *'
-  push:
-    branches:
-      - master
-    paths:
-      - run_page/nike_sync.py
-      - run_page/nike_to_strava_sync.py
-      - run_page/strava_sync.py
-      - run_page/gen_svg.py
-      - run_page/garmin_sync.py
-      - run_page/fit_sync.py
-      - run_page/generator/**
-      - run_page/gpxtrackposter/**
-      - run_page/synced_data_file_logger.py
-      - run_page/utils.py
-      - run_page/coros_sync.py
-      - run_page/keep_sync.py
-      - run_page/gpx_sync.py
-      - run_page/tcx_sync.py
-      - run_page/tcx_to_garmin_sync.py
-      - run_page/garmin_to_strava_sync.py
-      - run_page/keep_to_strava_sync.py
-      - run_page/oppo_sync.py
-      - run_page/intervals_icu_sync.py
-      - src/components/PersonalBest.tsx
-      - src/core/types.ts
-      - requirements.txt
 
 concurrency:
   group: run-data-sync-${{ github.ref }}-${{ inputs.hae_drive_preview && 'preview' || 'sync' }}
