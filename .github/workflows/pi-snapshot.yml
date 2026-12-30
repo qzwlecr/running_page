@@ -1,0 +1,10 @@
+name: Pi snapshot
+on:
+  push:
+    branches: [pi-snapshot]
+permissions: {}
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Snapshot ready"

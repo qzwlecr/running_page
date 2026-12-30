@@ -1,6 +1,10 @@
 name: Run Data Sync
 
 on:
+  workflow_run:
+    workflows: [Pi snapshot]
+    types: [completed]
+    branches: [pi-snapshot]
   workflow_dispatch:
     inputs:
       hae_drive_preview:
@@ -18,7 +22,7 @@ concurrency:
 
 env:
   # please change to your own config.
-  RUN_TYPE: garmin
+  RUN_TYPE: ${{ github.event_name == 'workflow_run' && 'snapshot' || 'garmin' }}
   ATHLETE: qzwlecr
   TITLE: qzwlecr Running
   MIN_GRID_DISTANCE: 0.5 # change min distance here
@@ -29,9 +33,9 @@ env:
   # Dont making this huge, just picking points you needing. https://developers.google.com/maps/documentation/utilities/polylineutility using this tool to making your polyline
   IGNORE_POLYLINE: 'ktjrFoemeU~IorGq}DeB'
   IGNORE_RANGE: 0 # Unit meter
-  USE_CLOUDFLARE_WARP: true # If you want to use Cloudflare WARP to bypass network restrictions, set it to `true`. Currently only Garmin needs this.
+  USE_CLOUDFLARE_WARP: ${{ github.event_name != 'workflow_run' }} # If you want to use Cloudflare WARP to bypass network restrictions, set it to `true`. Currently only Garmin needs this.
   SAVE_DATA_IN_GITHUB_CACHE: true # keep synchronized data out of the repository
-  DATA_CACHE_PREFIX: 'track_data'
+  DATA_CACHE_PREFIX: ${{ github.event_name == 'workflow_run' && 'pi_site' || 'track_data' }}
   BUILD_GH_PAGES: true # If you do not need GitHub Page please set it to `false`
   SAVE_TO_PARQENT: false # If you want to save the data to the repo, set it to `true`
   GENERATE_MONTH_OF_LIFE: true # If you want to generate the month of life, set it to `true`
@@ -39,6 +43,12 @@ env:
 
 jobs:
   sync:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'pi-snapshot')
     name: Sync
     runs-on: ubuntu-latest
     outputs:
@@ -55,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: ${{ !inputs.hae_drive_preview }}
+          persist-credentials: ${{ github.event_name != 'workflow_run' && !inputs.hae_drive_preview }}
 
       - name: Set up Python
         id: setup_python
@@ -106,6 +116,21 @@ jobs:
           restore-keys: |
             ${{ env.DATA_CACHE_PREFIX }}-${{ github.sha }}-
             ${{ env.DATA_CACHE_PREFIX }}-
+
+      - name: Load encrypted site data from the Pi
+        if: github.event_name == 'workflow_run'
+        env:
+          SNAPSHOT_SHA: ${{ github.event.workflow_run.head_sha }}
+          SNAPSHOT_KEY: ${{ secrets.PI_SNAPSHOT_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SNAPSHOT_KEY"
+          [[ "$SNAPSHOT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          # Fetch only the encrypted data. Never run code from the data branch.
+          curl -fsSL --retry 4 --retry-all-errors "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$SNAPSHOT_SHA/page.gpg" -o "$RUNNER_TEMP/page.gpg"
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$RUNNER_TEMP/page.gpg" <<< "$SNAPSHOT_KEY" > src/static/activities.json
+          python run_page/restore_snapshot.py
 
       - name: Restore data for Drive preview
         if: env.SAVE_DATA_IN_GITHUB_CACHE == 'true' && inputs.hae_drive_preview

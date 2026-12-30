@@ -52,6 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: Cache Data Files
+        id: site_data
         if: inputs.save_data_in_github_cache
         uses: actions/cache@v4
         with:
@@ -69,6 +70,12 @@ jobs:
           restore-keys: |
             ${{ inputs.data_cache_prefix }}-${{ github.sha }}-
             ${{ inputs.data_cache_prefix }}-
+
+      - name: Require the snapshot from this run
+        if: inputs.data_cache_prefix == 'pi_site' && steps.site_data.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::No exact Pi cache match; refusing to deploy stale site data."
+          exit 1
 
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
@@ -95,7 +102,9 @@ jobs:
       - name: Build
         env:
           VITE_MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-        run: PATH_PREFIX=/ pnpm build
+        run: |
+          PATH_PREFIX=/ pnpm build
+          sha256sum src/static/activities.json | cut -d' ' -f1 > dist/sync.sha256
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
